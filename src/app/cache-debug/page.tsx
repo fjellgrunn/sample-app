@@ -30,6 +30,33 @@ interface AllCacheStats {
   widgetComponent: any;
 }
 
+function CacheCard({ title, info, stats, cacheName, onInvalidate, onClear }: {
+  title: string;
+  info: any;
+  stats: any;
+  cacheName: 'widget' | 'widgetType' | 'widgetComponent';
+  onInvalidate: (name: 'widget' | 'widgetType' | 'widgetComponent') => void;
+  onClear: (name: 'widget' | 'widgetType' | 'widgetComponent') => void;
+}) {
+  return (
+    <div className="summary-card">
+      <h2 className="text-xl font-semibold mb-4">{title}</h2>
+      <div className="space-y-3 mb-4">
+        <div className="flex justify-between"><span className="text-gray-600">Database:</span><span className="font-mono text-sm">{info.dbName || 'N/A'}</span></div>
+        <div className="flex justify-between"><span className="text-gray-600">Store:</span><span className="font-mono text-sm">{info.storeName || 'N/A'}</span></div>
+        <div className="h-px bg-gray-200"></div>
+        <div className="flex justify-between"><span className="text-gray-600">Items:</span><span className="font-bold text-blue-600">{stats.itemCount}</span></div>
+        <div className="flex justify-between"><span className="text-gray-600">Queries:</span><span className="font-bold text-green-600">{stats.queryCount}</span></div>
+        <div className="flex justify-between"><span className="text-gray-600">Facets:</span><span className="font-bold text-purple-600">{stats.facetCount}</span></div>
+      </div>
+      <div className="flex gap-2">
+        <button onClick={() => onInvalidate(cacheName)} className="btn flex-1">Invalidate</button>
+        <button onClick={() => onClear(cacheName)} className="btn btn-danger flex-1">Clear</button>
+      </div>
+    </div>
+  );
+}
+
 export default function CacheDebugPage() {
   const [cacheInfo, setCacheInfo] = useState<AllCacheInfo | null>(null);
   const [cacheStats, setCacheStats] = useState<AllCacheStats | null>(null);
@@ -58,6 +85,8 @@ export default function CacheDebugPage() {
   };
 
   useEffect(() => {
+    // Initial synchronization with the browser cache also updates loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadCacheData();
     
     // Auto-refresh every 5 seconds
@@ -129,62 +158,6 @@ export default function CacheDebugPage() {
       </div>
     );
   }
-
-  const CacheCard = ({
-    title,
-    info,
-    stats,
-    cacheName
-  }: {
-    title: string;
-    info: any;
-    stats: any;
-    cacheName: 'widget' | 'widgetType' | 'widgetComponent';
-  }) => (
-    <div className="summary-card">
-      <h2 className="text-xl font-semibold mb-4">{title}</h2>
-      
-      <div className="space-y-3 mb-4">
-        <div className="flex justify-between">
-          <span className="text-gray-600">Database:</span>
-          <span className="font-mono text-sm">{info.dbName || 'N/A'}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-600">Store:</span>
-          <span className="font-mono text-sm">{info.storeName || 'N/A'}</span>
-        </div>
-        <div className="h-px bg-gray-200"></div>
-        <div className="flex justify-between">
-          <span className="text-gray-600">Items:</span>
-          <span className="font-bold text-blue-600">{stats.itemCount}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-600">Queries:</span>
-          <span className="font-bold text-green-600">{stats.queryCount}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-600">Facets:</span>
-          <span className="font-bold text-purple-600">{stats.facetCount}</span>
-        </div>
-      </div>
-      
-      <div className="flex gap-2">
-        <button
-          onClick={() => handleInvalidateCache(cacheName)}
-          className="btn flex-1"
-        >
-          Invalidate
-        </button>
-        <button
-          onClick={() => handleClearCache(cacheName)}
-          className="btn btn-danger flex-1"
-        >
-          Clear
-        </button>
-      </div>
-    </div>
-  );
-
   const totalItems = cacheStats ?
       (cacheStats.widget?.itemCount || 0) + (cacheStats.widgetType?.itemCount || 0) + (cacheStats.widgetComponent?.itemCount || 0) : 0;
   const totalQueries = cacheStats ?
@@ -240,18 +213,24 @@ export default function CacheDebugPage() {
                 info={cacheInfo.widget}
                 stats={cacheStats.widget}
                 cacheName="widget"
+                onInvalidate={handleInvalidateCache}
+                onClear={handleClearCache}
               />
               <CacheCard
                 title="WidgetType Cache"
                 info={cacheInfo.widgetType}
                 stats={cacheStats.widgetType}
                 cacheName="widgetType"
+                onInvalidate={handleInvalidateCache}
+                onClear={handleClearCache}
               />
               <CacheCard
                 title="WidgetComponent Cache"
                 info={cacheInfo.widgetComponent}
                 stats={cacheStats.widgetComponent}
                 cacheName="widgetComponent"
+                onInvalidate={handleInvalidateCache}
+                onClear={handleClearCache}
               />
             </>
           )}

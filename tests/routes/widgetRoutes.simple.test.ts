@@ -49,12 +49,12 @@ describe('Widget Routes (Simplified)', () => {
         .get('/widgets')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
       const ourWidgets = response.body.data.items.filter((w: any) =>
         [widget1.id, widget2.id].includes(w.id)
@@ -67,12 +67,12 @@ describe('Widget Routes (Simplified)', () => {
         .get('/widgets')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: [],
           metadata: expect.any(Object)
-        } 
+        }
       });
     });
   });
@@ -97,12 +97,12 @@ describe('Widget Routes (Simplified)', () => {
         .get('/widgets?finder=active&finderParams={}')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
       const foundActive = response.body.data.items.find((w: any) => w.id === activeWidget.id);
       const foundInactive = response.body.data.items.find((w: any) => w.id === inactiveWidget.id);
@@ -131,12 +131,12 @@ describe('Widget Routes (Simplified)', () => {
         .get(`/widgets?finder=byType&finderParams=${JSON.stringify({ widgetTypeId: testWidgetType.id })}`)
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
       const foundWidget1 = response.body.data.items.find((w: any) => w.id === widget1.id);
       const foundWidget2 = response.body.data.items.find((w: any) => w.id === widget2.id);
@@ -150,12 +150,12 @@ describe('Widget Routes (Simplified)', () => {
         .get('/widgets?finder=byType&finderParams=' + JSON.stringify({ widgetTypeId: 'non-existent-id' }))
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: [],
           metadata: expect.any(Object)
-        } 
+        }
       });
     });
   });

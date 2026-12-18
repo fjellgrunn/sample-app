@@ -1,6 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
+
+const subscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
 interface ClientOnlyProviderProps {
   children: React.ReactNode;
@@ -15,11 +19,7 @@ export const ClientOnlyProvider: React.FC<ClientOnlyProviderProps> = ({
   children,
   fallback = <div>Loading...</div>
 }) => {
-  const [hasMounted, setHasMounted] = useState(false);
-
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
+  const hasMounted = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
 
   if (!hasMounted) {
     return <>{fallback}</>;

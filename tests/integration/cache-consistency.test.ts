@@ -1,15 +1,15 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { ComKey } from '@fjell/core';
 
 /**
  * Cache Consistency Integration Tests
- * 
+ *
  * These tests validate that the cache system maintains consistency across:
  * - Multiple related entities (WidgetType, Widget, WidgetComponent)
  * - Cross-cache invalidation patterns
  * - Location-based queries for hierarchical relationships
  * - Two-layer cache (items, queries, facets) coordination
- * 
+ *
  * This is part of the Fjell Library Certification Framework
  */
 
@@ -18,8 +18,8 @@ describe('Cache Consistency Integration Tests - Certification', () => {
     it('[CERT-01] Should have WidgetComponent model defined', async () => {
       // WidgetComponent is a TypeScript interface, not a runtime value
       // Check that the module exists and has the necessary type exports
-      const module = await import('../../src/model/WidgetComponent');
-      expect(module).toBeDefined();
+      const importedModule = await import('../../src/model/WidgetComponent');
+      expect(importedModule).toBeDefined();
       // Note: TypeScript interfaces don't exist at runtime, so we can't check for WidgetComponent directly
     });
 
@@ -39,10 +39,10 @@ describe('Cache Consistency Integration Tests - Certification', () => {
       // Client API depends on http-api which may not be available in test environment
       // Check that the module can be imported without errors
       try {
-        const module = await import('../../src/client/api/WidgetAPI');
-        expect(module).toBeDefined();
-        if (module.widgetComponentApi) {
-          expect(module.widgetComponentApi).toBeDefined();
+        const importedModule = await import('../../src/client/api/WidgetAPI');
+        expect(importedModule).toBeDefined();
+        if (importedModule.widgetComponentApi) {
+          expect(importedModule.widgetComponentApi).toBeDefined();
         }
       } catch (error) {
         // If import fails due to missing dependencies, that's expected in test environment
@@ -53,16 +53,16 @@ describe('Cache Consistency Integration Tests - Certification', () => {
     it('[CERT-05] Should have WidgetComponent cache configuration', async () => {
       // Can't test browser-only cache in Node environment
       // This validates the module exists
-      const module = await import('../../src/client/cache/WidgetComponentCache');
-      expect(module).toBeDefined();
+      const importedModule = await import('../../src/client/cache/WidgetComponentCache');
+      expect(importedModule).toBeDefined();
     });
 
     it('[CERT-06] Should have cache diagnostic utilities', async () => {
-      const module = await import('../../src/client/cache/ClientCache');
-      expect(module.initializeCaches).toBeDefined();
-      expect(module.getWidgetCache).toBeDefined();
-      expect(module.getWidgetTypeCache).toBeDefined();
-      expect(module.getWidgetComponentCache).toBeDefined();
+      const importedModule = await import('../../src/client/cache/ClientCache');
+      expect(importedModule.initializeCaches).toBeDefined();
+      expect(importedModule.getWidgetCache).toBeDefined();
+      expect(importedModule.getWidgetTypeCache).toBeDefined();
+      expect(importedModule.getWidgetComponentCache).toBeDefined();
     });
   });
 
@@ -95,13 +95,13 @@ describe('Cache Consistency Integration Tests - Certification', () => {
 
   describe('Phase 3: Provider Integration', () => {
     it('[CERT-20] Should have WidgetComponent provider infrastructure', async () => {
-      const module = await import('../../src/client/providers/WidgetComponentProvider');
+      const importedModule = await import('../../src/client/providers/WidgetComponentProvider');
       
-      expect(module.WidgetComponentAdapter).toBeDefined();
-      expect(module.useWidgetComponent).toBeDefined();
-      expect(module.useWidgetComponents).toBeDefined();
-      expect(module.WidgetComponentLoad).toBeDefined();
-      expect(module.WidgetComponentsQuery).toBeDefined();
+      expect(importedModule.WidgetComponentAdapter).toBeDefined();
+      expect(importedModule.useWidgetComponent).toBeDefined();
+      expect(importedModule.useWidgetComponents).toBeDefined();
+      expect(importedModule.WidgetComponentLoad).toBeDefined();
+      expect(importedModule.WidgetComponentsQuery).toBeDefined();
     });
 
     it('[CERT-21] Should have query helpers for common patterns', async () => {
@@ -115,13 +115,13 @@ describe('Cache Consistency Integration Tests - Certification', () => {
     it('[CERT-30] Should have complete CRUD operations', async () => {
       // Client API depends on http-api which may not be available in test environment
       try {
-        const module = await import('../../src/client/api/WidgetAPI');
-        if (module.widgetComponentApi) {
-          expect(module.widgetComponentApi.create).toBeDefined();
-          expect(module.widgetComponentApi.get).toBeDefined();
-          expect(module.widgetComponentApi.update).toBeDefined();
-          expect(module.widgetComponentApi.remove).toBeDefined();
-          expect(module.widgetComponentApi.all).toBeDefined();
+        const importedModule = await import('../../src/client/api/WidgetAPI');
+        if (importedModule.widgetComponentApi) {
+          expect(importedModule.widgetComponentApi.create).toBeDefined();
+          expect(importedModule.widgetComponentApi.get).toBeDefined();
+          expect(importedModule.widgetComponentApi.update).toBeDefined();
+          expect(importedModule.widgetComponentApi.remove).toBeDefined();
+          expect(importedModule.widgetComponentApi.all).toBeDefined();
         }
       } catch (error) {
         // If import fails due to missing dependencies, that's expected in test environment
@@ -132,10 +132,10 @@ describe('Cache Consistency Integration Tests - Certification', () => {
     it('[CERT-31] Should have finder methods configured', async () => {
       // Client API depends on http-api which may not be available in test environment
       try {
-        const module = await import('../../src/client/api/WidgetAPI');
-        if (module.widgetComponentApi) {
+        const importedModule = await import('../../src/client/api/WidgetAPI');
+        if (importedModule.widgetComponentApi) {
           // API supports custom finders through find operation
-          expect(module.widgetComponentApi.find).toBeDefined();
+          expect(importedModule.widgetComponentApi.find).toBeDefined();
         }
       } catch (error) {
         // If import fails due to missing dependencies, that's expected in test environment
@@ -166,13 +166,13 @@ describe('Cache Consistency Integration Tests - Certification', () => {
     });
 
     it('[CERT-42] Should have cache utility functions', async () => {
-      const module = await import('../../src/client/cache/index');
+      const importedModule = await import('../../src/client/cache/index');
       
-      expect(module.cacheUtils).toBeDefined();
-      expect(module.cacheUtils.clearAll).toBeDefined();
-      expect(module.cacheUtils.invalidateAll).toBeDefined();
-      expect(module.cacheUtils.getCacheInfo).toBeDefined();
-      expect(module.cacheUtils.getCacheStats).toBeDefined();
+      expect(importedModule.cacheUtils).toBeDefined();
+      expect(importedModule.cacheUtils.clearAll).toBeDefined();
+      expect(importedModule.cacheUtils.invalidateAll).toBeDefined();
+      expect(importedModule.cacheUtils.getCacheInfo).toBeDefined();
+      expect(importedModule.cacheUtils.getCacheStats).toBeDefined();
     });
   });
 
