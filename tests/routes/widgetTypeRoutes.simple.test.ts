@@ -46,12 +46,12 @@ describe('WidgetType Routes (Simplified)', () => {
         .get('/widget-types')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
       const ourTypes = response.body.data.items.filter((wt: any) =>
         [widgetType1.id, widgetType2.id].includes(wt.id)
@@ -64,12 +64,12 @@ describe('WidgetType Routes (Simplified)', () => {
         .get('/widget-types')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: [],
           metadata: expect.any(Object)
-        } 
+        }
       });
     });
   });
@@ -96,12 +96,12 @@ describe('WidgetType Routes (Simplified)', () => {
         .get('/widget-types?finder=active&finderParams={}')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
       const foundActive = response.body.data.items.find((wt: any) => wt.id === activeType.id);
       const foundInactive = response.body.data.items.find((wt: any) => wt.id === inactiveType.id);
@@ -122,12 +122,12 @@ describe('WidgetType Routes (Simplified)', () => {
         .get(`/widget-types?finder=byCode&finderParams=${JSON.stringify({ code: 'FIND_BY_CODE' })}`)
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
       expect(response.body.data.items).toHaveLength(1);
       expect(response.body.data.items[0]).toMatchObject({

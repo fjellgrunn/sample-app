@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { WidgetComponent, WidgetComponentProperties } from '../../src/model/WidgetComponent';
 import type { ComKey } from '@fjell/core';
 describe('WidgetComponent Model', () => {

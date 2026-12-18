@@ -305,8 +305,8 @@ describe('WidgetComponentLib - Cache Consistency Certification', () => {
         name: 'Component 3'
       });
 
-      const typeAComponents = await widgetComponentLib.operations.finders.byComponentType({ 
-        componentTypeId: 'TYPE-A' 
+      const typeAComponents = await widgetComponentLib.operations.finders.byComponentType({
+        componentTypeId: 'TYPE-A'
       });
       
       expect(typeAComponents).toHaveLength(2);

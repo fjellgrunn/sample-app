@@ -1,18 +1,9 @@
 import fjellConfig from '@fjell/common-config';
-import { FlatCompat } from '@eslint/eslintrc';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import nextVitals from 'eslint-config-next/core-web-vitals';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
-export default [
+const config = [
   ...fjellConfig,
-  ...compat.extends('next/core-web-vitals'),
+  ...nextVitals,
   {
     rules: {
       "max-depth": "off",
@@ -23,3 +14,5 @@ export default [
     },
   },
 ];
+
+export default config;

@@ -46,12 +46,12 @@ describe('WidgetType Routes', () => {
         .get('/widget-types')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
 
       const ourTypes = response.body.data.items.filter((wt: any) =>
@@ -75,12 +75,12 @@ describe('WidgetType Routes', () => {
         .get('/widget-types')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: [],
           metadata: expect.any(Object)
-        } 
+        }
       });
 
       // Clean up
@@ -111,12 +111,12 @@ describe('WidgetType Routes', () => {
         .get('/widget-types?finder=active&finderParams={}')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
 
       const activeTypes = response.body.data.items;
@@ -585,12 +585,12 @@ describe('WidgetType Routes', () => {
         .get('/widget-types?active=true&limit=10')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
     });
 
@@ -600,12 +600,12 @@ describe('WidgetType Routes', () => {
         .set('X-Custom-Header', 'test-value')
         .expect(200);
 
-      expect(response.body).toMatchObject({ 
-        success: true, 
-        data: { 
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
           items: expect.any(Array),
           metadata: expect.any(Object)
-        } 
+        }
       });
     });
   });

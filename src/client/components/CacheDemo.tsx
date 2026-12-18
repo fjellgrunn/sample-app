@@ -47,13 +47,6 @@ export function CacheDemo() {
   const [selectedWidgetType, setSelectedWidgetType] = useState<string>('');
   const [widgetTypes, setWidgetTypes] = useState<any[]>([]);
 
-  // Load initial data
-  useEffect(() => {
-    loadWidgetTypes();
-    loadCacheStats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const widgetAdapter = useWidgetAdapter();
   const widgetTypeAdapter = useWidgetTypeAdapter();
 
@@ -89,6 +82,15 @@ export function CacheDemo() {
       });
     }
   };
+
+  // Load initial data
+  useEffect(() => {
+    // Initial synchronization reads adapter data and updates loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadWidgetTypes();
+    loadCacheStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const executeQuery = async (cacheType: 'widget' | 'widgetType', queryType: 'all' | 'finder', finderName?: string, finderParams?: any, description?: string) => {
     const queryKey = `${cacheType}_${queryType}_${finderName || 'all'}`;
