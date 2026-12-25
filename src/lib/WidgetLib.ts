@@ -28,7 +28,7 @@ export const createWidgetLibrary = (
       validators: {
         onCreate: async (widget: any) => {
           // Validate widget type ID
-          if (!widget.widgetTypeId || widget.widgetTypeId.trim().length === 0) {
+          if (typeof widget.widgetTypeId !== 'string' || widget.widgetTypeId.trim().length === 0) {
             throw new Error('Widget type ID is required');
           }
 
@@ -43,7 +43,7 @@ export const createWidgetLibrary = (
           }
 
           // Validate name
-          if (!widget.name || widget.name.trim().length === 0) {
+          if (typeof widget.name !== 'string' || widget.name.trim().length === 0) {
             throw new Error('Widget name is required');
           }
           if (widget.name.length > 255) {
@@ -64,13 +64,8 @@ export const createWidgetLibrary = (
       },
       hooks: {
         preCreate: async (widget: any) => {
-          logger.info('Creating widget', {
-            name: widget.name,
-            widgetTypeId: widget.widgetTypeId
-          });
-
-          // Normalize name
-          widget.name = widget.name.trim();
+          // The validator runs after this hook. It owns missing and malformed fields.
+          if (typeof widget.name === 'string') widget.name = widget.name.trim();
 
           // Set default values
           if (typeof widget.isActive === 'undefined') {

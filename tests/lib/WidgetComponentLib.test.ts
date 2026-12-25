@@ -28,6 +28,17 @@ describe('WidgetComponentLib - Cache Consistency Certification', () => {
     }
   });
 
+  it.each([{ name: 7 }, { widgetId: true }, { componentTypeId: ['score'] }])(
+    'validates malformed component fields %j before writing', async fields => {
+      const { widgetModel, widgetComponentModel } = testDb.getModels();
+      const widget = await widgetModel.findOne();
+      const count = await widgetComponentModel.count();
+      const input = { name: 'Score', componentTypeId: 'score', widgetId: widget.id, ...fields };
+      await expect(widgetComponentLib.operations.create(input)).rejects.toThrow('Create Validation Failed');
+      expect(await widgetComponentModel.count()).toBe(count);
+    }
+  );
+
   describe('Library Creation', () => {
     it('should create widget component library successfully', () => {
       expect(widgetComponentLib).toBeDefined();

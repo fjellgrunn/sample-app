@@ -216,6 +216,27 @@ describe('WidgetTypeLib', () => {
       widgetType = await widgetTypeLib.operations.create(widgetTypeProperties);
     });
 
+    it.each([
+      { name: 7 }, { code: ['wrong'] }, { code: 'A'.repeat(51) }, { name: 'Z'.repeat(256) }
+    ])(
+      'rejects invalid updates %j and preserves the row', async fields => {
+        await expect(widgetTypeLib.operations.update(widgetType.key, fields))
+          .rejects.toThrow('Update Validation Failed');
+        const saved = await testDb.getModels().widgetTypeModel.findByPk(widgetType.id);
+        expect(saved.name).toBe(widgetType.name);
+        expect(saved.code).toBe(widgetType.code);
+      }
+    );
+
+    it.each(['CODE#', 'lowercase', 'Mixed_Case'])(
+      'applies the same code policy on update for %s', async code => {
+        await expect(widgetTypeLib.operations.update(widgetType.key, { code }))
+          .rejects.toThrow('Error in preUpdate');
+        const saved = await testDb.getModels().widgetTypeModel.findByPk(widgetType.id);
+        expect(saved.code).toBe('UPDATE_TEST');
+      }
+    );
+
     it('should update widget type name', async () => {
       const updates = { name: 'Updated Widget Type Name' };
       const updatedWidgetType = await widgetTypeLib.operations.update(widgetType.key, updates);

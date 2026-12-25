@@ -3,39 +3,34 @@ import request from 'supertest';
 import { isDirectExecution, SampleApp } from '../src/index';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { TestDatabase } from './helpers/testDatabase';
 
 describe('SampleApp', () => {
-  let testDb: TestDatabase;
   let app: SampleApp;
 
-  beforeEach(async () => {
-    testDb = await TestDatabase.createFresh();
-    app = new SampleApp(0); // Use port 0 to let the system assign an available port
+  beforeEach(() => {
+    app = new SampleApp(0, ':memory:');
   });
 
   afterEach(async () => {
-    if (app) {
-      await app.stop().catch(() => { }); // Ignore errors during cleanup
-    }
-    if (testDb) {
-      await testDb.cleanup();
-    }
+    vi.restoreAllMocks();
+    await app.stop();
   });
 
   describe('Constructor', () => {
-    it('should create SampleApp with default port', () => {
+    it('should create SampleApp with default port', async () => {
       const defaultApp = new SampleApp();
       expect(defaultApp).toBeInstanceOf(SampleApp);
       expect(defaultApp.getApp()).toBeDefined();
       expect(defaultApp.getDatabase()).toBeDefined();
+      await defaultApp.stop();
     });
 
-    it('should create SampleApp with custom port', () => {
+    it('should create SampleApp with custom port', async () => {
       const customApp = new SampleApp(8080);
       expect(customApp).toBeInstanceOf(SampleApp);
       expect(customApp.getApp()).toBeDefined();
       expect(customApp.getDatabase()).toBeDefined();
+      await customApp.stop();
     });
   });
 
@@ -67,14 +62,12 @@ describe('SampleApp', () => {
       const expressApp = app.getApp();
       expect(expressApp).toBeDefined();
 
-      // Check that middleware is configured by checking the app's middleware stack
-      // Express adds middleware to the app stack, which should include built-in middleware
-      const appRouter = (expressApp as any)._router;
-      expect(appRouter).toBeDefined();
-      
-      // Check that the router has a stack with middleware and routes
-      const routerStack = appRouter?.stack || [];
-      expect(routerStack.length).toBeGreaterThan(0);
+      const response = await request(expressApp)
+        .options('/api/widgets')
+        .set('Origin', 'https://client.example')
+        .expect(200);
+      expect(response.headers['access-control-allow-headers']).toContain('Content-Type');
+      expect(response.headers['access-control-allow-methods']).toContain('POST');
     });
 
     it('should handle initialization errors', async () => {
@@ -181,19 +174,34 @@ describe('SampleApp', () => {
     });
 
     it('should parse JSON bodies', async () => {
-      const expressApp = app.getApp();
-      const testRequest = request(expressApp);
-
-      const jsonData = { test: 'data' };
-      const response = await testRequest
+      const { WidgetTypeModel, WidgetModel } = app.getDatabase().getModels();
+      const type = await WidgetTypeModel.findOne({ where: { code: 'BUTTON' } });
+      const input = {
+        widgetTypeId: type.id,
+        name: '  Scoreboard  ',
+        data: { home: 0, away: 3 }
+      };
+      const response = await request(app.getApp())
         .post('/api/widgets')
-        .send(jsonData)
-        .set('Content-Type', 'application/json');
+        .send(input)
+        .expect(201);
 
-      // Even if the route doesn't exist or validation fails, JSON parsing should work
-      // (we'll get a different error if parsing failed)
-      // 400 could be validation error, which is fine - we just want to ensure it's not a JSON parse error
-      expect([200, 201, 400, 404, 500]).toContain(response.status); // Any of these means JSON was parsed
+      const expected = { ...input, name: 'Scoreboard' };
+      expect(response.body).toMatchObject({ success: true, data: expected });
+      const saved = await WidgetModel.findByPk(response.body.data.id);
+      expect(saved.toJSON()).toMatchObject(expected);
+    });
+
+    it('rejects a widget without a name before a write', async () => {
+      const { WidgetModel } = app.getDatabase().getModels();
+      const count = await WidgetModel.count();
+      const response = await request(app.getApp())
+        .post('/api/widgets')
+        .send({ test: 'data' })
+        .expect(400);
+
+      expect(response.body).toMatchObject({ success: false, error: expect.any(String) });
+      expect(await WidgetModel.count()).toBe(count);
     });
 
     it('should add CORS headers', async () => {
@@ -212,17 +220,61 @@ describe('SampleApp', () => {
     it('should start and stop gracefully', async () => {
       await app.initialize();
 
-      // Start in background (don't wait for server to start listening)
-      const startPromise = app.start();
+      const listen = vi.spyOn(app.getApp(), 'listen');
+      await app.start();
+      const server = listen.mock.results[0].value;
+      try {
+        expect(server.listening).toBe(true);
+        await expect(app.start()).rejects.toThrow('already started');
+        const closing = app.stop();
+        expect(app.stop()).toBe(closing);
+        await closing;
+        expect(server.listening).toBe(false);
+        await expect(app.stop()).resolves.toBeUndefined();
+      } finally {
+        if (server.listening) server.close();
+      }
+    });
 
-      // Give it a moment to start
-      await new Promise(resolve => setTimeout(resolve, 100));
+    it('waits for the active request before closing SQLite', async () => {
+      let release: () => void;
+      let ready: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      const entered = new Promise<void>(resolve => { ready = resolve; });
+      app.getApp().get('/pending', async (_req, res) => {
+        ready();
+        await gate;
+        res.status(204).end();
+      });
+      const listen = vi.spyOn(app.getApp(), 'listen');
+      const close = vi.spyOn(app.getDatabase(), 'close');
+      await app.start();
+      const server = listen.mock.results[0].value;
+      const response = request(server).get('/pending').expect(204).then(res => res.status);
+      await entered;
+      const stopping = app.stop();
+      try {
+        expect(server.listening).toBe(false);
+        expect(close).not.toHaveBeenCalled();
+      } finally {
+        release();
+      }
+      expect(await response).toBe(204);
+      await stopping;
+      expect(close).toHaveBeenCalledTimes(1);
+    });
 
-      // Stop should work without error
-      await expect(app.stop()).resolves.not.toThrow();
-
-      // Wait for start promise to complete or reject
-      await startPromise.catch(() => { }); // Ignore errors from forced shutdown
+    it('reports a busy port without closing the first server', async () => {
+      const listen = vi.spyOn(app.getApp(), 'listen');
+      await app.start();
+      const server = listen.mock.results[0].value;
+      const other = new SampleApp(server.address().port, ':memory:');
+      try {
+        await expect(other.start()).rejects.toMatchObject({ code: 'EADDRINUSE' });
+      } finally {
+        await other.stop();
+      }
+      expect(server.listening).toBe(true);
     });
 
     it('should handle stop errors gracefully', async () => {
