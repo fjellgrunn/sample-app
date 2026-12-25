@@ -1,4 +1,10 @@
+[![Fjell Sample App · TypeScript. Widgets in Next.js and Express.](https://raw.githubusercontent.com/fjellgrunn/.github/852d51c72c2be6148576036a765d66b113c54f45/art/sample-app.jpg)](https://getfjell.com/sample-app.html)
+
+[Field guide](https://getfjell.com/sample-app.html) · [Library map](https://getfjell.com/architecture.html) · [For agents](https://getfjell.com/agents.html)
+
 # Fjell Sample App
+
+> Trace a widget from a Next.js view to its Express service. Try a reload after a change and compare the stored state with the browser view.
 
 A sample application demonstrating the Fjell Framework with Next.js frontend and Express API backend.
 
