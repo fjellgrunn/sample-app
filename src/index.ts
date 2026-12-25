@@ -1,4 +1,4 @@
-import 'source-map-support/register.js';
+import type { Server } from 'node:http';
 import express, { Application, NextFunction, Request, Response } from 'express';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -26,10 +26,13 @@ class SampleApp {
   private database: Database;
   private port: number;
 
-  constructor(port: number = 3000) {
+  private server?: Server;
+  private stopping?: Promise<void>;
+
+  constructor(port: number = 3000, databasePath?: string) {
     this.port = port;
     this.app = express();
-    this.database = new Database();
+    this.database = new Database(databasePath);
 
     logger.info('Fjell Sample Application initialized', { port });
   }
@@ -131,20 +134,6 @@ class SampleApp {
         next();
       }
     });
-
-    // Ensure Express initializes its internal router so tests can inspect `_router`
-    // Express 4 exposes `lazyrouter()`; Express 5 may differ. Create a stable `_router` alias.
-    const internalApp: any = this.app as any;
-    if (typeof internalApp.lazyrouter === 'function') {
-      internalApp.lazyrouter();
-    }
-    if (!internalApp._router && internalApp.router) {
-      internalApp._router = internalApp.router;
-    }
-    if (!internalApp._router) {
-      // Fallback minimal structure so tests can assert presence of a middleware stack
-      internalApp._router = { stack: [{}] };
-    }
 
     logger.info('Express middleware configured successfully');
   }
@@ -265,43 +254,55 @@ class SampleApp {
    * Start the Express server
    */
   async start(): Promise<void> {
+    if (this.server || this.stopping) {
+      throw new Error('Server already started or stopping');
+    }
     return new Promise((resolve, reject) => {
       try {
-        const server = this.app.listen(this.port, () => {
+        const server = this.app.listen(this.port);
+        this.server = server;
+        const failed = (error: Error) => {
+          if (this.server === server) this.server = undefined;
+          logger.error('Server failed to start', { error, port: this.port });
+          reject(error);
+        };
+        const closed = () => failed(new Error('Server closed before listening'));
+        server.once('error', failed);
+        server.once('close', closed);
+        server.once('listening', () => {
+          server.off('error', failed);
+          server.off('close', closed);
+          server.on('error', error => logger.error('HTTP server error', { error }));
+          const address = server.address();
+          const port = address && typeof address !== 'string' ? address.port : this.port;
           logger.info('Fjell Sample Application started successfully', {
-            port: this.port,
+            port,
             environment: process.env.NODE_ENV || 'development',
             pid: process.pid,
             urls: {
-              local: `http://localhost:${this.port}`,
-              api: `http://localhost:${this.port}/api`,
-              health: `http://localhost:${this.port}/api/health`,
-              dashboard: `http://localhost:${this.port}/api/dashboard`
+              local: `http://localhost:${port}`,
+              api: `http://localhost:${port}/api`,
+              health: `http://localhost:${port}/api/health`,
+              dashboard: `http://localhost:${port}/api/dashboard`
             }
           });
 
           console.log(`\nFjell Sample Application is running!`);
-          console.log(`Server: http://localhost:${this.port}`);
-          console.log(`API: http://localhost:${this.port}/api`);
-          console.log(`Health: http://localhost:${this.port}/api/health`);
-          console.log(`Dashboard: http://localhost:${this.port}/api/dashboard`);
+          console.log(`Server: http://localhost:${port}`);
+          console.log(`API: http://localhost:${port}/api`);
+          console.log(`Health: http://localhost:${port}/api/health`);
+          console.log(`Dashboard: http://localhost:${port}/api/dashboard`);
           console.log(`\nTry these commands:`);
-          console.log(`   curl http://localhost:${this.port}/api/health`);
-          console.log(`   curl http://localhost:${this.port}/api/status`);
-          console.log(`   curl http://localhost:${this.port}/api/widget-types`);
-          console.log(`   curl http://localhost:${this.port}/api/widgets`);
-          console.log(`   curl http://localhost:${this.port}/api/cache/info`);
-          console.log(`   open http://localhost:${this.port}/cache-demo`);
+          console.log(`   curl http://localhost:${port}/api/health`);
+          console.log(`   curl http://localhost:${port}/api/status`);
+          console.log(`   curl http://localhost:${port}/api/widget-types`);
+          console.log(`   curl http://localhost:${port}/api/widgets`);
+          console.log(`   curl http://localhost:${port}/api/cache/info`);
+          console.log(`   open http://localhost:${port}/cache-demo`);
           console.log(`\nPress Ctrl+C to stop\n`);
 
           resolve();
         });
-
-        server.on('error', (error: any) => {
-          logger.error('Server failed to start', { error, port: this.port });
-          reject(error);
-        });
-
       } catch (error) {
         logger.error('Failed to start server', { error, port: this.port });
         reject(error);
@@ -312,10 +313,28 @@ class SampleApp {
   /**
    * Stop the application gracefully
    */
-  async stop(): Promise<void> {
+  stop(): Promise<void> {
+    // Multiple shutdown signals must wait for the same in-flight requests.
+    if (!this.stopping) {
+      this.stopping = this.shutdown().finally(() => { this.stopping = undefined; });
+    }
+    return this.stopping;
+  }
+
+  private async shutdown(): Promise<void> {
     logger.info('Stopping application...');
 
     try {
+      const server = this.server;
+      if (server) {
+        await new Promise<void>((resolve, reject) => {
+          server.close(error => {
+            if (error && (error as NodeJS.ErrnoException).code !== 'ERR_SERVER_NOT_RUNNING') reject(error);
+            else resolve();
+          });
+        });
+        this.server = undefined;
+      }
       await this.database.close();
       logger.info('Application stopped successfully');
     } catch (error) {
@@ -343,6 +362,8 @@ class SampleApp {
  * Main function to start the application
  */
 async function main() {
+  // Do not replace the caller's stack formatter when SampleApp is imported.
+  await import('source-map-support/register.js');
   const port = parseInt(process.env.PORT || '3000', 10);
   const app = new SampleApp(port);
 
