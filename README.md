@@ -4,6 +4,12 @@
 
 # Fjell Sample App
 
+Use the widget application to follow a request from Next.js 16 through Express to SQLite. It is a public example of a **Fjell 4.x consumer**. Its manifest sets `private: true` to prevent npm publication. Keep that setting.
+
+For new Fjell 5 projects, use the [Node.js Lab](https://github.com/fjellgrunn/example-node/tree/v0.1.0) or [Matchday](https://getfjell.com/example-matchday.html). Reusing this example's dependency versions would start a new application on the older stack.
+
+[Run the checks](guide/usage.md) · [Trace a write](guide/integration.md) · [Agent playbook](guide/playbooks.md)
+
 > Trace a widget from a Next.js view to its Express service. Try a reload after a change and compare the stored state with the browser view.
 
 A sample application demonstrating the Fjell Framework with Next.js frontend and Express API backend.
@@ -12,7 +18,7 @@ A sample application demonstrating the Fjell Framework with Next.js frontend and
 
 This application showcases how to integrate the Fjell Framework with a modern web architecture that separates frontend and backend concerns. It demonstrates:
 
-- **Frontend**: Next.js 15 application with React 19 and App Router
+- **Frontend**: Next.js 16 application with React 19 and App Router
 - **Backend**: Express.js API server with Fjell Framework integration
 - **Widget Management**: Create, read, update, and delete widgets
 - **Widget Types**: Categorize widgets by type
@@ -22,7 +28,7 @@ This application showcases how to integrate the Fjell Framework with a modern we
 ## Architecture
 
 ### Frontend (Port 3000)
-The frontend is a Next.js 15 application that provides the user interface and handles client-side logic. It communicates with the backend API to perform data operations.
+The frontend is a Next.js 16 application that provides the user interface and handles client-side logic. It communicates with the backend API to perform data operations.
 
 ### Backend (Port 3001)
 The backend is an Express.js API server that handles business logic, database operations, and provides RESTful endpoints. It integrates with the Fjell Framework for caching, providers, and registry management.
@@ -46,7 +52,7 @@ This model is common in enterprise applications where you might have:
 
 ## Features
 
-- **Next.js 15 App Router**: Modern file-based routing for the frontend
+- **Next.js 16 App Router**: Modern file-based routing for the frontend
 - **Express.js API**: RESTful backend with Fjell Framework integration
 - **Fjell Framework Integration**: Full integration with Fjell providers and cache
 - **Responsive Design**: Mobile-first responsive UI
@@ -55,7 +61,7 @@ This model is common in enterprise applications where you might have:
 
 ## Tech Stack
 
-- **Frontend**: Next.js 15, React 19, TypeScript
+- **Frontend**: Next.js 16, React 19, TypeScript
 - **Backend**: Express.js, Node.js, TypeScript
 - **Framework**: Fjell Framework (cache, providers, registry)
 - **Database**: SQLite with Sequelize ORM

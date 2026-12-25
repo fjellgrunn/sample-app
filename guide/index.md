@@ -1,30 +1,14 @@
-# @fjell/sample-app - Agentic Guide
+# Trace a widget from API to cache
 
-## Purpose
+Use the widget application to follow a request from Next.js 16 through Express to SQLite. It is a public example of a **Fjell 4.x consumer**. Its manifest sets `private: true` to prevent npm publication. Keep that setting.
 
-Reference Next.js application demonstrating end-to-end Fjell integration patterns.
+For new Fjell 5 projects, use the [Node.js Lab](https://github.com/fjellgrunn/example-node/tree/v0.1.0) or [Matchday](https://getfjell.com/example-matchday.html). Reusing this example's dependency versions would start a new application on the older stack.
 
-This guide is optimized for AI-assisted code generation and integration workflows.
+A widget type and a widget have independent keys. A component belongs to the widget that contains it. A cache may hold one widget, a list and several filtered results at once. Saving the row alone does not tell a user which of those reads is current.
 
-## Documentation
-
-- **[Usage Guide](./usage.md)** - API-oriented usage patterns and model-safe examples
-- **[Integration Guide](./integration.md)** - Architecture placement, composition rules, and implementation guidance
-
-## Key Capabilities
-
-- Shows wiring between API routes, providers, cache, and storage libraries
-- Demonstrates widget and widget-type domain modeling patterns
-- Acts as executable reference for model-generated integration code
-
-## Installation
-
-```bash
-npm install @fjell/sample-app
-```
-
-## Public API Highlights
-
-- `SampleApp` export from `src/index.ts`
-- Next.js runtime setup and testing structure in `src` and `tests`
-- Demonstration artifacts for two-layer cache and certification flows
+| Question | Starting point |
+| --- | --- |
+| What API and cache are constructed? | [Run the client tests](usage.md) |
+| What state should change after a save? | [Trace the write](integration.md) |
+| What should an agent demonstrate? | [Run the playbook](playbooks.md) |
+| Which copies need to change after an edit? | [Read the related chapters](https://getfjell.com/books.html#route-cache) |
