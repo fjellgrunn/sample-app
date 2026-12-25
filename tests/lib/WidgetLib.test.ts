@@ -541,7 +541,7 @@ describe('WidgetLib', () => {
     });
 
     it('should find widgets with type information', async () => {
-      const results = await widgetLib.operations.find('active', {});
+      const results = await widgetLib.operations.find('withTypeInfo', {});
 
       expect(results).toBeDefined();
       expect(Array.isArray(results.items)).toBe(true);
@@ -550,7 +550,12 @@ describe('WidgetLib', () => {
       const ourWidgets = results.items.filter((w: any) =>
         [...activeWidgets, ...inactiveWidgets].some(widget => widget.id === w.id)
       );
-      expect(ourWidgets.length).toBeGreaterThanOrEqual(2);
+      expect(ourWidgets).toHaveLength(4);
+      for (const saved of [...activeWidgets, ...inactiveWidgets]) {
+        expect(ourWidgets).toContainEqual(expect.objectContaining({
+          id: saved.id, widgetTypeId: saved.widgetTypeId, isActive: saved.isActive
+        }));
+      }
 
       // Basic widget structure verification (simplified test)
       ourWidgets.forEach((widget: any) => {
@@ -564,12 +569,11 @@ describe('WidgetLib', () => {
     it('should order results by creation date descending', async () => {
       const results = await widgetLib.operations.find('active', {});
 
-      if (results.length > 1) {
-        for (let i = 1; i < results.length; i++) {
-          const current = new Date(results[i].createdAt);
-          const previous = new Date(results[i - 1].createdAt);
-          expect(current.getTime()).toBeLessThanOrEqual(previous.getTime());
-        }
+      expect(results.items.length).toBeGreaterThanOrEqual(2);
+      for (let i = 1; i < results.items.length; i++) {
+        const current = new Date(results.items[i].createdAt);
+        const previous = new Date(results.items[i - 1].createdAt);
+        expect(current.getTime()).toBeLessThanOrEqual(previous.getTime());
       }
     });
   });

@@ -27,7 +27,7 @@ export const createWidgetComponentLibrary = (
       validators: {
         onCreate: async (component: any) => {
           // Validate widget ID
-          if (!component.widgetId || component.widgetId.trim().length === 0) {
+          if (typeof component.widgetId !== 'string' || component.widgetId.trim().length === 0) {
             throw new Error('Widget ID is required');
           }
 
@@ -38,7 +38,7 @@ export const createWidgetComponentLibrary = (
           }
 
           // Validate name
-          if (!component.name || component.name.trim().length === 0) {
+          if (typeof component.name !== 'string' || component.name.trim().length === 0) {
             throw new Error('Component name is required');
           }
           if (component.name.length > 255) {
@@ -46,7 +46,7 @@ export const createWidgetComponentLibrary = (
           }
 
           // Validate componentTypeId
-          if (!component.componentTypeId || component.componentTypeId.trim().length === 0) {
+          if (typeof component.componentTypeId !== 'string' || component.componentTypeId.trim().length === 0) {
             throw new Error('Component type ID is required');
           }
 
@@ -71,14 +71,8 @@ export const createWidgetComponentLibrary = (
       },
       hooks: {
         preCreate: async (component: any) => {
-          logger.info('Creating widget component', {
-            name: component.name,
-            widgetId: component.widgetId,
-            componentTypeId: component.componentTypeId
-          });
-
-          // Normalize name
-          component.name = component.name.trim();
+          // The validator runs after this hook. It owns missing and malformed fields.
+          if (typeof component.name === 'string') component.name = component.name.trim();
 
           // Set default values
           if (typeof component.status === 'undefined') {

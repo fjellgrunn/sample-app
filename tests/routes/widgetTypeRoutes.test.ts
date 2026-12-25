@@ -167,6 +167,20 @@ describe('WidgetType Routes', () => {
   });
 
   describe('POST /widget-types', () => {
+    it.each([{ code: 7 }, { name: { display: 'Button' } }])(
+      'rejects malformed fields %j before normalization', async fields => {
+        const model = testDb.getModels().widgetTypeModel;
+        const count = await model.count();
+        const response = await request(app)
+          .post('/widget-types')
+          .send({ name: 'Score', code: 'SCORE', ...fields })
+          .expect(400);
+
+        expect(response.body).toMatchObject({ success: false, error: expect.any(String) });
+        expect(await model.count()).toBe(count);
+      }
+    );
+
     it('should create new widget type', async () => {
       const widgetTypeData = {
         code: 'NEW_TYPE',

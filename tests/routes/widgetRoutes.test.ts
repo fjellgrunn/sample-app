@@ -239,6 +239,22 @@ describe('Widget Routes', () => {
       });
     });
 
+    it.each([
+      { name: ['Scoreboard'] },
+      { name: '   ' },
+      { widgetTypeId: 42 }
+    ])('rejects invalid input %j without creating a row', async fields => {
+      const model = testDb.getModels().widgetModel;
+      const count = await model.count();
+      const response = await request(app)
+        .post('/widgets')
+        .send({ name: 'Scoreboard', widgetTypeId: testWidgetType.id, ...fields })
+        .expect(400);
+
+      expect(response.body).toMatchObject({ success: false, error: expect.any(String) });
+      expect(await model.count()).toBe(count);
+    });
+
     it('should validate required fields', async () => {
       const invalidData = {
         name: 'Widget without type'

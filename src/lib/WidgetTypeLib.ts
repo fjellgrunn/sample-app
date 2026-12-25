@@ -29,7 +29,7 @@ export const createWidgetTypeLibrary = (
           const errors: string[] = [];
 
           // Validate code (format validation happens in preCreate hook)
-          if (!item.code || item.code.trim().length === 0) {
+          if (typeof item.code !== 'string' || item.code.trim().length === 0) {
             errors.push('Widget type code is required');
           } else {
             const trimmedCode = item.code.trim();
@@ -39,9 +39,9 @@ export const createWidgetTypeLibrary = (
           }
 
           // Validate name (should already be normalized by preCreate hook)
-          if (!item.name || (typeof item.name === 'string' && item.name.trim().length === 0)) {
+          if (typeof item.name !== 'string' || item.name.trim().length === 0) {
             errors.push('Widget type name is required');
-          } else if (typeof item.name === 'string' && item.name.length > 255) {
+          } else if (item.name.length > 255) {
             errors.push('Widget type name must be 255 characters or less');
           }
 
@@ -56,7 +56,7 @@ export const createWidgetTypeLibrary = (
 
           // Validate code (format validation happens in preUpdate hook)
           if (updates.code !== undefined) {
-            if (!updates.code || updates.code.trim().length === 0) {
+            if (typeof updates.code !== 'string' || updates.code.trim().length === 0) {
               errors.push('Widget type code is required');
             } else {
               const trimmedCode = updates.code.trim();
@@ -68,9 +68,9 @@ export const createWidgetTypeLibrary = (
 
           // Validate name
           if (updates.name !== undefined) {
-            if (!updates.name || (typeof updates.name === 'string' && updates.name.trim().length === 0)) {
+            if (typeof updates.name !== 'string' || updates.name.trim().length === 0) {
               errors.push('Widget type name is required');
-            } else if (typeof updates.name === 'string' && updates.name.length > 255) {
+            } else if (updates.name.length > 255) {
               errors.push('Widget type name must be 255 characters or less');
             }
           }
@@ -80,7 +80,7 @@ export const createWidgetTypeLibrary = (
           }
 
           // Only normalize AFTER validation passes
-          if (updates.code) {
+          if (typeof updates.code === 'string') {
             updates.code = updates.code.toUpperCase().trim();
           }
 
@@ -93,10 +93,8 @@ export const createWidgetTypeLibrary = (
       },
       hooks: {
         preCreate: async (widgetType: Partial<WidgetType | WidgetTypeProperties>) => {
-          logger.info('Creating widget type', { code: widgetType.code, name: widgetType.name });
-
           // Validate code format BEFORE normalization
-          if (widgetType.code) {
+          if (typeof widgetType.code === 'string') {
             const trimmedCode = widgetType.code.trim();
 
             // Only apply format validation when there is a non-empty value after trimming.
@@ -120,12 +118,12 @@ export const createWidgetTypeLibrary = (
           }
 
           // Ensure code is uppercase (only if it exists)
-          if (widgetType.code) {
+          if (typeof widgetType.code === 'string') {
             widgetType.code = widgetType.code.toUpperCase().trim();
           }
 
           // Trim name (only if it exists)
-          if (widgetType.name) {
+          if (typeof widgetType.name === 'string') {
             widgetType.name = widgetType.name.trim();
           }
 
@@ -137,10 +135,8 @@ export const createWidgetTypeLibrary = (
           return widgetType;
         },
         preUpdate: async (key: PriKey<'widgetType'>, updates: Partial<WidgetType>) => {
-          logger.info('Updating widget type', { id: key.pk, updates });
-
           // Validate code format BEFORE normalization (if code is being updated)
-          if (updates.code) {
+          if (typeof updates.code === 'string') {
             const trimmedCode = updates.code.trim();
 
             // Only apply format validation when there is a non-empty value after trimming.
@@ -163,12 +159,12 @@ export const createWidgetTypeLibrary = (
           }
 
           // Normalize code if being updated
-          if (updates.code) {
+          if (typeof updates.code === 'string') {
             updates.code = updates.code.toUpperCase().trim();
           }
 
           // Normalize name if being updated
-          if (updates.name) {
+          if (typeof updates.name === 'string') {
             updates.name = updates.name.trim();
           }
 
