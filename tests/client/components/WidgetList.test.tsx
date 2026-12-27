@@ -9,6 +9,11 @@ import { WidgetList } from '../../../src/client/components/WidgetList';
 import { useWidgets } from '../../../src/client/providers/WidgetProvider';
 import { TestFixtures } from '../../helpers/testFixtures';
 
+const { clear, invalidate } = vi.hoisted(() => ({ clear: vi.fn(), invalidate: vi.fn() }));
+vi.mock('../../../src/client/cache/ClientCache', () => ({
+  getCacheUtils: async () => ({ widget: { clear, invalidate } })
+}));
+
 // Mock Next.js router
 const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -86,6 +91,8 @@ describe('WidgetList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    clear.mockReset().mockResolvedValue(undefined);
+    invalidate.mockReset().mockResolvedValue(undefined);
     mockUseWidgets.mockReturnValue(defaultContext);
   });
 
@@ -100,8 +107,15 @@ describe('WidgetList', () => {
       expect(screen.getByText('Loading widgets...')).toBeInTheDocument();
     });
 
-    it.skip('shows error with retry button', () => {
-      // TODO: Component doesn't currently handle error states
+    it('allows a failed widget invalidation to be retried', async () => {
+      invalidate.mockRejectedValueOnce(new Error('unavailable'));
+      renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('out of date');
+      expect(screen.getByText('Active Widget')).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole('alert')).toBeNull();
     });
   });
 
@@ -176,8 +190,13 @@ describe('WidgetList', () => {
   });
 
   describe('Actions', () => {
-    it.skip('invokes refresh when Refresh button clicked', () => {
-      // TODO: Component doesn't currently implement refresh functionality
+    it('clears cached widgets before invalidating the query on Refresh', async () => {
+      renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+      await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1));
+      expect(clear).toHaveBeenCalledExactlyOnceWith();
+      expect(clear).toHaveBeenCalledBefore(invalidate);
+      expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
     });
 
     it('confirms and deletes widget on Delete', async () => {

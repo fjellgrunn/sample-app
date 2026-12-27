@@ -1,45 +1,15 @@
-# Fjell Cache with IndexedDB
+# IndexedDB configuration
 
-This directory demonstrates how to use fjell-cache with IndexedDB for persistent browser storage.
+The browser initializes separate caches for widgets, types and contained components. Inspect the configured names in the browser’s IndexedDB storage view for the local UI origin.
 
-## Key Features Demonstrated
+| Cache | Database | Object store |
+| --- | --- | --- |
+| [Widget](WidgetCache.ts) | `WidgetAppCache_Widgets` | `widgets` |
+| [Widget type](WidgetTypeCache.ts) | `WidgetAppCache_WidgetTypes` | `widgetTypes` |
+| [Component](WidgetComponentCache.ts) | `FjellTestCache_Components` | `widget_components` |
 
-1. **IndexedDB Configuration**: Both `WidgetCache.ts` and `WidgetTypeCache.ts` are configured to use IndexedDB for persistent storage across browser sessions.
+The `twoLayer` options set `itemTTL` to 900 seconds, `queryTTL` to 300 and `facetTTL` to 60. Check the installed cache implementation to determine when an entry expires or is invalidated. A time limit cannot prove that the server has no newer revision.
 
-2. **Asynchronous Initialization**: The `CacheInitializer` component in `providers/CacheInitializer.tsx` handles the asynchronous nature of IndexedDB initialization, ensuring the database is ready before the app renders.
+[CacheInitializer](../providers/CacheInitializer.tsx) prepares the browser caches. [ClientCache](ClientCache.ts) gives providers access to the initialized instances. [Query invalidation](invalidateCacheQueries.ts) clears query results and notifies subscribers. [Cache utilities](index.ts) expose separate invalidation and reset operations.
 
-3. **Offline Support**: Once data is cached in IndexedDB, the app can work offline and persist data across browser sessions.
-
-## Implementation Details
-
-### Cache Configuration
-```typescript
-const createCacheOptions = (dbName: string, storeName: string) => ({
-  cacheType: 'indexedDB' as const,
-  indexedDBConfig: {
-    dbName,         // Name of the IndexedDB database
-    version: 1,     // Database version
-    storeName      // Object store name within the database
-  },
-  // ... other options
-});
-```
-
-### Benefits of IndexedDB
-
-1. **Persistence**: Data survives browser restarts
-2. **Large Storage**: Can store significantly more data than localStorage
-3. **Performance**: Asynchronous operations don't block the UI
-4. **Offline First**: Enables true offline-first applications
-
-### Viewing IndexedDB Data
-
-To see the cached data in your browser:
-1. Open DevTools (F12)
-2. Go to Application tab
-3. Expand IndexedDB in the left sidebar
-4. Look for databases named `WidgetAppCache_Widgets` and `WidgetAppCache_WidgetTypes`
-
-## Cache Event System
-
-The caches are configured with event subscriptions (see `index.ts`) that demonstrate cross-cache invalidation patterns when data changes.
+Use the [query walkthrough](../../../TWO_LAYER_CACHE_DEMO.md) to compare an observed API read with a repeated query. IndexedDB can persist across reloads. A cached response alone cannot establish that an offline write was accepted or that a later read remains authorized.
