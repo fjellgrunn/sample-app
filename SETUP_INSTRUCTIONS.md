@@ -1,109 +1,47 @@
-# Two Layer Cache Demo Setup Instructions
+# Run the widget example locally
 
-## Quick Start
+Use a fresh private environment with Git, Node.js 22 or 24, npm 11 and the native SQLite driver prerequisites for your platform. Keep ports 3000 and 3001 private. The sample API permits cross-origin requests and does not authenticate users.
 
-The sample app consists of two parts:
-1. **Next.js Frontend** (port 3000) - The React UI 
-2. **Express API Server** (port 3001) - The backend API with Two Layer Cache
+## Install the locked dependencies
 
-### Option 1: Run Both Together (Recommended)
-
-```bash
+~~~sh
+git clone --branch working https://github.com/fjellgrunn/sample-app.git
 cd sample-app
-npm install
-npm run dev:all
-```
+npm ci
+~~~
 
-This will start:
-- Next.js frontend at `http://localhost:3000`
-- Express API server at `http://localhost:3001`
+The dependency versions belong to this Fjell 4 project. For a new Fjell 5 project, start with the [Node.js examples](https://getfjell.com/example-node.html#standalone). Each example lists its own package versions.
 
-### Option 2: Run Separately
+## Start the two processes
 
-**Terminal 1 - Frontend:**
-```bash
-cd sample-app
-npm run dev
-```
+Run `npm run dev:all` from the project root. Alternatively, use `npm run api:dev` in one terminal and `npm run dev:ui` in a second. Restart the API after editing server source. Its startup script builds the server once.
 
-**Terminal 2 - API Server:**
-```bash
-cd sample-app
-npm run api:dev
-```
+| Address | Check |
+| --- | --- |
+| [Widget list](http://localhost:3000/) | The default list hides inactive records. **Show inactive widgets** includes them. |
+| [Queries](http://localhost:3000/cache-demo) | Run a full list and a finder, then inspect individual records. |
+| [Debug](http://localhost:3000/cache-debug) | Inspect the browser caches. |
+| [Verification](http://localhost:3000/certification) | Read the local checks and commands. |
+| [API status](http://localhost:3001/api/status) | Compare widget, type and component counts. |
+| [Database health](http://localhost:3001/health/database) | Confirm `database.status` is `healthy`. |
 
-## Accessing the Demo
+## Verify the same data three ways
 
-1. **Two Layer Cache Demo:** http://localhost:3000/cache-demo
-2. **API Documentation:** http://localhost:3001/api
-3. **API Health Check:** http://localhost:3001/api/health
-4. **Cache Info:** http://localhost:3001/api/cache/info
+1. Call `curl -fsS http://localhost:3001/api/widgets/summary`. With the [initial data](src/database/seed.ts), expect 11 total, 10 active and 1 inactive.
+2. Open **Queries**. Choose **Get all widgets** and **Get active widgets**. Compare the returned IDs and field values. **Get button widgets** returns four rows on the original fixture.
+3. If you have the SQLite CLI, read the file from another terminal in the checkout. Use read-only mode to avoid creating an empty database when the path is wrong.
 
-## Testing the Two Layer Cache
+~~~sh
+sqlite3 -readonly sample-app.db 'SELECT isActive, count(*) FROM widgets GROUP BY isActive ORDER BY isActive'
+~~~
 
-### Via Web Interface
-1. Go to http://localhost:3000/cache-demo
-2. Click the different query buttons to see cache behavior
-3. Check browser console for detailed Two Layer Cache logs
-
-### Via API Calls
-```bash
-# Complete queries (5 minute TTL)
-curl http://localhost:3001/api/cache/widgets/all
-curl http://localhost:3001/api/cache/widget-types/all
-
-# Selective queries (1 minute TTL)  
-curl http://localhost:3001/api/cache/widgets/active
-curl http://localhost:3001/api/cache/widgets/recent
-curl http://localhost:3001/api/cache/widgets/by-type/[id]
-
-# Cache exploration
-curl http://localhost:3001/api/cache/info
-curl http://localhost:3001/api/cache/guide
-```
+The rows are `0|1` and `1|10`. Compare those counts with the HTTP response, then use [the cache checks](TWO_LAYER_CACHE_DEMO.md) to investigate differences.
 
 ## Troubleshooting
 
-### Error: "Unexpected token '<', "<!DOCTYPE "... is not valid JSON"
-**Cause:** The Express API server (port 3001) is not running.
-**Solution:** Make sure you start the API server with `npm run api:dev` or `npm run dev:all`
+- **No response on port 3001** — Check that `npm run api:dev` built the server. In this checkout `npm run dev` starts only Next.js.
+- **Different counts** — Check the current directory and whether `sample-app.db` already existed. The [database initializer](src/database/database.ts) can reuse an earlier database.
+- **Old query result** — Inspect the request in the browser Network panel. Reset only the sample’s caches in its dedicated profile and repeat. Resetting a browser cache leaves SQLite intact.
+- **Native driver installation fails** — Use a supported Node version and install your platform’s native build tools if a prebuilt SQLite binary is unavailable.
 
-### Frontend shows "Failed to load widget types"
-**Cause:** Can't connect to Express API server.
-**Solution:** Verify the Express server is running on port 3001 and check console for network errors.
-
-### No cache debug logs in browser console
-**Cause:** Two Layer Cache debug logging may not be enabled.
-**Solution:** Check that the cache configuration has `debug: true` and `twoLayer.debug: true`.
-
-### Cache behavior not showing
-**Cause:** Queries might not be hitting the cache layer.
-**Solution:** 
-1. Make sure both servers are running
-2. Clear browser cache and IndexedDB storage
-3. Check Network tab in dev tools for API request timing
-
-## Development Notes
-
-- The Express server rebuilds automatically when source files change
-- Next.js hot-reloads the frontend automatically  
-- IndexedDB storage persists between browser sessions
-- Use the "Clear All Caches" button in the demo to reset cache state
-- Check both server console output and browser console for debugging
-
-## Architecture
-
-```
-Frontend (Next.js - Port 3000)
-    ↓ HTTP requests
-Backend (Express - Port 3001)
-    ↓ Uses
-Two Layer Cache (IndexedDB)
-    ↓ Falls back to  
-SQLite Database
-```
-
-The Two Layer Cache sits between the Express API and the SQLite database, providing:
-- **Item Layer**: Individual items cached for 15 minutes
-- **Query Layer**: Complete queries cached for 5 minutes  
-- **Facet Layer**: Filtered queries cached for 1 minute
+Stop the processes with Ctrl+C. For a clean second run, use a new disposable directory and browser profile.

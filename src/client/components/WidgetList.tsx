@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { getCacheUtils } from '../cache/ClientCache';
 import { useWidgets } from '../providers/WidgetProvider';
 import { useWidgetTypes } from '../providers/WidgetTypeProvider';
 import type { Widget } from '../../model/Widget';
@@ -13,6 +14,25 @@ export const WidgetList: React.FC = () => {
   const [summary, setSummary] = useState<WidgetSummary | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const router = useRouter();
+
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+
+  async function refresh() {
+    setRefreshing(true);
+    setRefreshFailed(false);
+    try {
+      const cache = await getCacheUtils();
+      // A changed row can still exist in the item layer after clearing a list.
+      // Reset only widget data, then notify the mounted query to read it again.
+      await cache.widget.clear();
+      await cache.widget.invalidate();
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   // Load summary data
   useEffect(() => {
@@ -97,16 +117,17 @@ export const WidgetList: React.FC = () => {
   return (
     <div className="widget-list-container">
       <div className="widget-list-header">
-        <h2>Widgets</h2>
+        <h1>Widgets</h1>
         <small style={{ color: '#666', marginLeft: '10px' }}>
-          (Using IndexedDB Cache)
+          IndexedDB cache
         </small>
         <div className="widget-controls">
           <button
             className="btn btn-secondary"
-            onClick={() => { }}
+            onClick={refresh}
+            disabled={refreshing}
           >
-            Refresh
+            {refreshing ? "Refreshing…" : "Refresh"}
           </button>
           <label className="checkbox-label">
             <input
@@ -118,6 +139,15 @@ export const WidgetList: React.FC = () => {
           </label>
         </div>
       </div>
+
+      {refreshFailed && (
+        <p role="alert">
+          Could not reset the widget cache. The list may be out of date.{' '}
+          <button onClick={refresh} disabled={refreshing}>Retry</button>
+        </p>
+      )}
+      <p>Refresh clears cached widgets and reloads the list. The summary counts all records,
+        including inactive widgets hidden from the list.</p>
 
       {summary && (
         <div className="widget-summary">
